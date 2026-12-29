@@ -1,0 +1,78 @@
+{
+  "name": "status-music",
+  "displayName": "Status Music",
+  "description": "Minimal local music player in the VS Code status bar using ffplay.",
+  "version": "0.0.3",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "statusMusic.playPause",
+        "title": "Status Music: Play / Pause"
+      },
+      {
+        "command": "statusMusic.next",
+        "title": "Status Music: Next Track"
+      },
+      {
+        "command": "statusMusic.prev",
+        "title": "Status Music: Previous Track"
+      },
+      {
+        "command": "statusMusic.pick",
+        "title": "Status Music: Pick Track"
+      },
+      {
+        "command": "statusMusic.setFolder",
+        "title": "Status Music: Set Music Folder"
+      },
+      {
+        "command": "statusMusic.stop",
+        "title": "Status Music: Stop"
+      }
+    ],
+    "configuration": {
+      "title": "Status Music",
+      "properties": {
+        "statusMusic.folder": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the directory containing local audio files (supports ~/)."
+        },
+        "statusMusic.ffplayPath": {
+          "type": "string",
+          "default": "ffplay",
+          "description": "Path to the ffplay executable."
+        },
+        "statusMusic.volume": {
+          "type": "number",
+          "default": 100,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Playback volume percentage (0-100)."
+        },
+        "statusMusic.maxNameLength": {
+          "type": "number",
+          "default": 28,
+          "minimum": 8,
+          "maximum": 80,
+          "description": "Maximum song name length displayed in the status bar."
+        },
+        "statusMusic.slotSize": {
+          "type": "number",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Number of songs scanned per slot."
+        }
+      }
+    }
+  }
+}
