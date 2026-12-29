@@ -2,8 +2,9 @@
   "name": "status-music",
   "displayName": "Status Music",
   "description": "Minimal local music player in the VS Code status bar using ffplay.",
-  "version": "0.0.3",
-  "publisher": "local",
+  "version": "0.0.4",
+  "publisher": "navneetsingh-dev",
+  "author": "Navneet Singh",
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -12,6 +13,23 @@
   ],
   "main": "./extension.js",
   "contributes": {
+    "keybindings": [
+      {
+        "command": "statusMusic.playPause",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
+      },
+      {
+        "command": "statusMusic.next",
+        "key": "ctrl+alt+right",
+        "mac": "cmd+alt+right"
+      },
+      {
+        "command": "statusMusic.prev",
+        "key": "ctrl+alt+left",
+        "mac": "cmd+alt+left"
+      }
+    ],
     "commands": [
       {
         "command": "statusMusic.playPause",

@@ -18,6 +18,8 @@ const AUDIO_EXTENSIONS = new Set([
   '.webm',
 ]);
 
+const ANIM_FRAMES = ['▁', '▃', '▅', '▇', '▅', '▃'];
+
 function expandHome(dirPath) {
   if (!dirPath) return '';
   if (dirPath === '~') return os.homedir();
@@ -146,6 +148,8 @@ function activate(context) {
   let isPlaying = false;
   let isPaused = false;
   let manualStop = false;
+  let animTimer = null;
+  let animFrame = 0;
 
   const prevItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 108);
   prevItem.text = '$(chevron-left)';
@@ -162,24 +166,49 @@ function activate(context) {
 
   const nameItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 105);
   nameItem.command = 'statusMusic.pick';
+/* here the animation function is written and we will wire it up ,inside
+updateUI function  */
+  function startAnimation() {
+    if (animTimer) return;
+    animTimer = setInterval(() => {
+      animFrame = (animFrame + 1) % ANIM_FRAMES.length;
+      updateUI();
+    }, 350);
+  }
+  function stopAnimation() {
+    if (!animTimer) return;
+    clearInterval(animTimer);
+    animTimer = null;
+  }
 
   function updateUI() {
     const { folder, maxNameLength } = getConfig();
-    playPauseItem.text = isPlaying && !isPaused ? '$(debug-pause)' : '$(play)';
-    playPauseItem.tooltip = isPlaying && !isPaused ? 'Pause' : 'Play';
+    const playingNow = isPlaying && !isPaused;
+    playPauseItem.text = playingNow ? '$(debug-pause)' : '$(play)';
+    playPauseItem.tooltip = playingNow ? 'Pause' : 'Play';
 
     if (currentIndex >= 0 && currentIndex < tracks.length) {
       const fullName = trackName(tracks[currentIndex]);
-      nameItem.text = truncate(fullName, maxNameLength);
+      if (playingNow) {
+        startAnimation();
+        nameItem.text = `${ANIM_FRAMES[animFrame]} ${truncate(fullName, maxNameLength)}`;
+      } else {
+        stopAnimation();
+        nameItem.text = truncate(fullName, maxNameLength);
+      }
+
       const state = isPlaying ? (isPaused ? 'Paused' : 'Playing') : 'Stopped';
       nameItem.tooltip = `${fullName} (${state}) — Click to pick track`;
     } else if (!folder) {
+      stopAnimation();
       nameItem.text = 'Music';
       nameItem.tooltip = 'Click to choose music folder';
     } else if (tracks.length === 0) {
+      stopAnimation();
       nameItem.text = 'No songs';
       nameItem.tooltip = `No audio files found in ${folder}`;
     } else {
+      stopAnimation();
       const fullName = trackName(tracks[0]);
       nameItem.text = truncate(fullName, maxNameLength);
       nameItem.tooltip = `${fullName} — Click to pick track`;
@@ -507,7 +536,11 @@ function activate(context) {
         updateUI();
       }
     }),
-    { dispose: killCurrent }
+    { dispose: () => {
+      stopAnimation();
+      killCurrent();
+    },
+   }
   );
 
   resetLibrary();
