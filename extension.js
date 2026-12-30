@@ -64,6 +64,7 @@ function getDirMtime(dirPath) {
 function createTrackScanner(rootDir) {
   const dirStack = rootDir ? [rootDir] : [];
   const seen = new Set();
+  const dirMtimes = new Map();
   let pendingDir = null;
   let pendingEntries = [];
   let pendingPos = 0;
@@ -80,6 +81,10 @@ function createTrackScanner(rootDir) {
           return batch;
         }
         const nextDir = dirStack.pop();
+        const dirMtime = getDirMtime(nextDir);
+        if (dirMtime !== -1) {
+          dirMtimes.set(nextDir, dirMtime);
+        }
         let entries;
         try {
           entries = fs.readdirSync(nextDir, { withFileTypes: true });
@@ -123,8 +128,19 @@ function createTrackScanner(rootDir) {
     return batch;
   }
 
+  function hasChanges() {
+    for (const [dirPath, prevMtime] of dirMtimes.entries()) {
+      const currentMtime = getDirMtime(dirPath);
+      if (currentMtime === -1 || currentMtime !== prevMtime) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   return {
     loadNextBatch,
+    hasChanges,
     isExhausted: () => exhausted,
   };
 }
@@ -142,7 +158,6 @@ function activate(context) {
   let tracks = [];
   let loadedSet = new Set();
   let scanner = createTrackScanner('');
-  let rootMtime = -1;
   let currentIndex = -1;
   let currentProc = null;
   let isPlaying = false;
@@ -248,9 +263,7 @@ updateUI function  */
     if (!folder) return 0;
 
     if (scanner.isExhausted()) {
-      const latestMtime = getDirMtime(folder);
-      if (latestMtime !== -1 && latestMtime !== rootMtime) {
-        rootMtime = latestMtime;
+      if (scanner.hasChanges()) {
         scanner = createTrackScanner(folder);
       } else {
         return 0;
@@ -269,7 +282,6 @@ updateUI function  */
     tracks = [];
     loadedSet = new Set();
     scanner = createTrackScanner(folder);
-    rootMtime = getDirMtime(folder);
     startedAt = null;
     offsetSec = 0;
     loadNextSlot();

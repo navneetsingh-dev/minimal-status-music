@@ -7,6 +7,15 @@ All notable changes to **Status Music** are documented in this file.
 ### Changed
 - Planned: async folder scanning and additional optimizations for very large libraries.
 
+## [0.0.6] - 2026-12-30
+
+### Fixed
+- Tracked `mtimeMs` for every visited directory and subfolder using a `Map` inside `createTrackScanner()`, so newly added or removed songs inside subfolders are detected on wrap-around.
+
+### Changed
+- Removed the root-only `rootMtime` check in favor of `scanner.hasChanges()`.
+- Updated `README.md` with subfolder `mtime` detection and `0.0.6` install instructions.
+
 ## [0.0.5] - 2026-12-30
 
 ### Fixed

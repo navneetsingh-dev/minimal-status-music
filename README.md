@@ -10,7 +10,7 @@ No sidebar, no webview, no npm runtime dependencies — just `<`, play/pause, `>
 - **Subtle playing animation:** Animated equalizer bar next to the song name while playing.
 - **Keyboard shortcuts:** Control playback without leaving your editor.
 - **Lazy slot-by-slot scanning:** Scans large folders (including subfolders) in slots of 10 songs at a time instead of loading everything at once.
-- **Auto-advance & fresh detection:** Plays the next track when one finishes and checks the root folder's `mtime` on wrap-around to pick up newly added songs.
+- **Auto-advance & fresh detection:** Plays the next track when one finishes and tracks `mtime` across visited folders and subfolders to pick up newly added songs without rescanning unchanged large folders.
 - **Supported formats:** `.mp3`, `.wav`, `.flac`, `.ogg`, `.opus`, `.m4a`, `.aac`, `.wma`, `.webm`.
 
 ## Requirements
@@ -24,9 +24,9 @@ No sidebar, no webview, no npm runtime dependencies — just `<`, play/pause, `>
 
 ## Installation
 
-1. Download `status-music-0.0.5.vsix` (from GitHub Releases or your local build).
+1. Download `status-music-0.0.6.vsix` (from GitHub Releases or your local build).
 2. Drag and drop the `.vsix` onto VS Code's **Extensions** sidebar  
-   *(or run `code --install-extension status-music-0.0.5.vsix`).*
+   *(or run `code --install-extension status-music-0.0.6.vsix`).*
 3. Reload VS Code if prompted.
 
 ## Usage
