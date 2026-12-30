@@ -20,13 +20,13 @@ No sidebar, no webview, no npm runtime dependencies — just `<`, play/pause, `>
   - **Fedora:** `sudo dnf install ffmpeg` *(or `sudo dnf install ffmpeg-free`)*
   - **Ubuntu / Debian:** `sudo apt install ffmpeg`
   - **macOS:** `brew install ffmpeg`
-  - **Windows:** `winget install Gyan.FFmpeg` *(note: pause stops the track on Windows because `SIGSTOP`/`SIGCONT` are not supported)*
+  - **Windows:** `winget install Gyan.FFmpeg`
 
 ## Installation
 
-1. Download `status-music-0.0.4.vsix` (from GitHub Releases or your local build).
+1. Download `status-music-0.0.5.vsix` (from GitHub Releases or your local build).
 2. Drag and drop the `.vsix` onto VS Code's **Extensions** sidebar  
-   *(or run `code --install-extension status-music-0.0.4.vsix`).*
+   *(or run `code --install-extension status-music-0.0.5.vsix`).*
 3. Reload VS Code if prompted.
 
 ## Usage

@@ -150,6 +150,29 @@ function activate(context) {
   let manualStop = false;
   let animTimer = null;
   let animFrame = 0;
+  let startedAt = null;
+  let offsetSec = 0;
+  const STATE_KEY = 'statusMusic.playbackState';
+
+  function getCurrentOffset() {
+    if (isPlaying && !isPaused && startedAt !== null) {
+      return offsetSec + Math.max(0, (Date.now() - startedAt) / 1000);
+    }
+    return offsetSec;
+  }
+
+  function savePlaybackState(customOffset) {
+    const filePath =
+      currentIndex >= 0 && currentIndex < tracks.length ? tracks[currentIndex] : null;
+    const { folder } = getConfig();
+    if (!folder || !filePath || !context.globalState) return;
+    const sec = typeof customOffset === 'number' ? customOffset : getCurrentOffset();
+    void context.globalState.update(STATE_KEY, {
+      folder,
+      filePath,
+      offsetSec: Math.max(0, sec),
+    });
+  }
 
   const prevItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 108);
   prevItem.text = '$(chevron-left)';
@@ -241,13 +264,34 @@ updateUI function  */
     return batch.length;
   }
 
-  function resetLibrary() {
+  function resetLibrary(restoreSaved) {
     const { folder } = getConfig();
     tracks = [];
     loadedSet = new Set();
     scanner = createTrackScanner(folder);
     rootMtime = getDirMtime(folder);
+    startedAt = null;
+    offsetSec = 0;
     loadNextSlot();
+
+    if (restoreSaved && context.globalState) {
+      const saved = context.globalState.get(STATE_KEY);
+      if (saved && saved.folder === folder && saved.filePath && fs.existsSync(saved.filePath)) {
+        const existingIdx = tracks.indexOf(saved.filePath);
+        if (existingIdx >= 0) {
+          currentIndex = existingIdx;
+        } else {
+          tracks.unshift(saved.filePath);
+          loadedSet.add(saved.filePath);
+          currentIndex = 0;
+        }
+        offsetSec = Number.isFinite(saved.offsetSec) ? Math.max(0, saved.offsetSec) : 0;
+        isPaused = offsetSec > 0;
+        updateUI();
+        return;
+      }
+    }
+
     currentIndex = tracks.length > 0 ? 0 : -1;
     updateUI();
   }
@@ -278,7 +322,7 @@ updateUI function  */
     }
   }
 
-  function playIndex(index) {
+  function playIndex(index, startOffset = 0) {
     if (!ensureTracks()) {
       void pickFolder();
       return;
@@ -288,20 +332,24 @@ updateUI function  */
     currentIndex = wrapped;
     const filePath = tracks[currentIndex];
     const { ffplayPath, volume } = getConfig();
+    const safeOffset = Math.max(0, Number(startOffset) || 0);
 
     killCurrent();
     manualStop = false;
 
+    const args = ['-nodisp', '-autoexit', '-loglevel', 'quiet', '-volume', String(volume)];
+    if (safeOffset > 0.1) {
+      args.push('-ss', safeOffset.toFixed(1));
+    }
+    args.push(filePath);
+
     let proc;
     try {
-      proc = spawn(
-        ffplayPath,
-        ['-nodisp', '-autoexit', '-loglevel', 'quiet', '-volume', String(volume), filePath],
-        { stdio: 'ignore' }
-      );
+      proc = spawn(ffplayPath, args, { stdio: 'ignore' });
     } catch (err) {
       isPlaying = false;
       isPaused = false;
+      startedAt = null;
       updateUI();
       vscode.window.showErrorMessage(`Status Music: failed to start ffplay (${err.message}).`);
       return;
@@ -310,6 +358,9 @@ updateUI function  */
     currentProc = proc;
     isPlaying = true;
     isPaused = false;
+    offsetSec = safeOffset;
+    startedAt = Date.now();
+    savePlaybackState(safeOffset);
     updateUI();
 
     proc.on('error', (err) => {
@@ -317,6 +368,7 @@ updateUI function  */
       currentProc = null;
       isPlaying = false;
       isPaused = false;
+      startedAt = null;
       updateUI();
       vscode.window.showErrorMessage(`Status Music: ffplay error (${err.message}).`);
     });
@@ -326,7 +378,9 @@ updateUI function  */
       currentProc = null;
       isPlaying = false;
       isPaused = false;
+      startedAt = null;
       if (!manualStop && code === 0 && tracks.length > 0) {
+        offsetSec = 0;
         nextTrack();
       } else {
         updateUI();
@@ -351,23 +405,12 @@ updateUI function  */
   }
 
   function playPause() {
-    if (isPlaying && currentProc) {
-      if (process.platform === 'win32') {
-        killCurrent();
-        updateUI();
-        return;
-      }
-      try {
-        if (isPaused) {
-          currentProc.kill('SIGCONT');
-          isPaused = false;
-        } else {
-          currentProc.kill('SIGSTOP');
-          isPaused = true;
-        }
-      } catch {
-        killCurrent();
-      }
+    if (isPlaying && !isPaused) {
+      offsetSec = getCurrentOffset();
+      startedAt = null;
+      savePlaybackState(offsetSec);
+      killCurrent();
+      isPaused = true;
       updateUI();
       return;
     }
@@ -381,7 +424,7 @@ updateUI function  */
       void pickFolder();
       return;
     }
-    playIndex(currentIndex >= 0 ? currentIndex : 0);
+    playIndex(currentIndex >= 0 ? currentIndex : 0, offsetSec);
   }
 
   function nextTrack() {
@@ -393,7 +436,7 @@ updateUI function  */
     if (nextIdx >= tracks.length) {
       loadNextSlot();
     }
-    playIndex(nextIdx);
+    playIndex(nextIdx, 0);
   }
 
   function prevTrack() {
@@ -401,10 +444,13 @@ updateUI function  */
       void pickFolder();
       return;
     }
-    playIndex(currentIndex - 1);
+    playIndex(currentIndex - 1, 0);
   }
 
   function stopPlayback() {
+    offsetSec = 0;
+    startedAt = null;
+    savePlaybackState(0);
     killCurrent();
     updateUI();
   }
@@ -536,14 +582,16 @@ updateUI function  */
         updateUI();
       }
     }),
-    { dispose: () => {
-      stopAnimation();
-      killCurrent();
-    },
-   }
+    {
+      dispose: () => {
+        savePlaybackState();
+        stopAnimation();
+        killCurrent();
+      },
+    }
   );
 
-  resetLibrary();
+  resetLibrary(true);
 }
 
 function deactivate() {

@@ -2,7 +2,7 @@
   "name": "status-music",
   "displayName": "Status Music",
   "description": "Minimal local music player in the VS Code status bar using ffplay.",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "navneetsingh-dev",
   "author": "Navneet Singh",
   "engines": {
